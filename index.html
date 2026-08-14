@@ -1,0 +1,309 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Herbarbelege</title>
+  <style>
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+
+    body {
+      font-family: Arial, sans-serif;
+      display: flex;
+      flex-direction: column;
+      height: 100vh;
+      overflow: hidden;
+    }
+
+    /* Header */
+    #header {
+      background: #f8f8f6;
+      border-bottom: 2px solid #2c5f2e;
+      padding: 12px 24px;
+      font-family: Georgia, serif;
+      box-shadow: 0 2px 6px rgba(0,0,0,0.15);
+      flex-shrink: 0;
+      z-index: 1000;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+    }
+    #header-text h1 { font-size: 1.4em; color: #1a1a1a; }
+    #header-text p  { font-size: 0.85em; color: #555; margin-top: 4px; }
+
+    /* Hamburger-Button (nur mobil sichtbar) */
+    #burger-btn {
+      display: none;
+      flex-direction: column;
+      justify-content: center;
+      gap: 5px;
+      cursor: pointer;
+      background: #2c5f2e;
+      border: none;
+      border-radius: 6px;
+      padding: 8px 10px;
+      flex-shrink: 0;
+    }
+    #burger-btn span {
+      display: block;
+      width: 22px;
+      height: 2px;
+      background: white;
+      border-radius: 2px;
+      transition: all 0.3s;
+    }
+
+    /* Hauptbereich */
+    #main {
+      display: flex;
+      flex: 1;
+      overflow: hidden;
+      position: relative;
+    }
+
+    /* Karte links */
+    #karte-container {
+      flex: 1;
+      position: relative;
+    }
+    #karte-container iframe {
+      width: 100%;
+      height: 100%;
+      border: none;
+    }
+
+    /* Liste rechts – Desktop */
+    #liste-container {
+      width: 320px;
+      flex-shrink: 0;
+      display: flex;
+      flex-direction: column;
+      border-left: 2px solid #2c5f2e;
+      background: #fff;
+      overflow: hidden;
+      transition: transform 0.3s ease;
+    }
+
+    #suche-wrapper {
+      padding: 10px 12px;
+      background: #f8f8f6;
+      border-bottom: 1px solid #ddd;
+    }
+    #suche-wrapper label {
+      font-size: 0.82em;
+      color: #444;
+      display: block;
+      margin-bottom: 5px;
+    }
+    #suchfeld {
+      width: 100%;
+      padding: 6px 10px;
+      border: 1px solid #bbb;
+      border-radius: 4px;
+      font-size: 0.88em;
+      outline: none;
+    }
+    #suchfeld:focus { border-color: #2c5f2e; }
+    #treffer-anzahl {
+      font-size: 0.78em;
+      color: #888;
+      margin-top: 5px;
+      display: block;
+    }
+
+    #tabelle-wrapper {
+      overflow-y: auto;
+      flex: 1;
+    }
+    table {
+      width: 100%;
+      border-collapse: collapse;
+      font-size: 0.85em;
+    }
+    thead th {
+      background: #2c5f2e;
+      color: white;
+      padding: 8px 10px;
+      text-align: left;
+      position: sticky;
+      top: 0;
+      z-index: 1;
+    }
+    thead th:first-child { width: 75px; }
+    tbody tr {
+      cursor: pointer;
+      transition: background 0.15s;
+    }
+    tbody tr:nth-child(even) { background: #f5f5f3; }
+    tbody tr:hover           { background: #d4e8d4; }
+    tbody tr.aktiv           { background: #2c5f2e; color: white; }
+    tbody td { padding: 6px 10px; border-bottom: 1px solid #eee; }
+    tbody td:first-child { width: 75px; }
+
+    /* Fußzeile */
+    #footer {
+      background: #f8f8f6;
+      border-top: 1px solid #ccc;
+      padding: 5px 24px;
+      font-size: 0.72em;
+      color: #666;
+      flex-shrink: 0;
+    }
+
+    /* ---- Mobil ---- */
+    @media (max-width: 700px) {
+
+      #burger-btn { display: flex; }
+
+      #header-text p { display: none; }
+      #header-text h1 { font-size: 1.1em; }
+
+      /* Liste als Overlay von rechts */
+      #liste-container {
+        position: absolute;
+        top: 0; right: 0; bottom: 0;
+        width: 85vw;
+        max-width: 340px;
+        z-index: 500;
+        border-left: 2px solid #2c5f2e;
+        box-shadow: -4px 0 16px rgba(0,0,0,0.18);
+        transform: translateX(100%);  /* versteckt */
+      }
+
+      #liste-container.offen {
+        transform: translateX(0);     /* sichtbar */
+      }
+
+      /* Abdunklung hinter der Liste */
+      #overlay {
+        display: none;
+        position: absolute;
+        inset: 0;
+        background: rgba(0,0,0,0.35);
+        z-index: 499;
+      }
+      #overlay.aktiv { display: block; }
+
+      #footer { display: none; }
+    }
+  </style>
+</head>
+<body>
+
+<div id="header">
+  <div id="header-text">
+    <h1>Herbarbelege</h1>
+    <h5>SoSe 2026 | Anna Bader, Theo Kind, Alexandra Müller, Lina Peters</h5>
+    <p>Interaktive Übersichtskarte der Fundorte.
+       Klick auf einen Punkt öffnet Details &middot;
+       Suche rechts zoomt zur Fundstelle &middot</p>
+  </div>
+  <button id="burger-btn" aria-label="Artenliste öffnen" onclick="toggleListe()">
+    <span></span><span></span><span></span>
+  </button>
+</div>
+
+<div id="main">
+
+  <div id="overlay" onclick="toggleListe()"></div>
+
+  <div id="karte-container">
+    <iframe id="karte-iframe" src="karte.html"></iframe>
+  </div>
+
+  <div id="liste-container">
+    <div id="suche-wrapper">
+      <label for="suchfeld">Sammelnummer oder Artname suchen:</label>
+      <input type="text" id="suchfeld" placeholder="z. B. 131 oder Ranunculus bulbos…">
+      <span id="treffer-anzahl"></span>
+    </div>
+    <div id="tabelle-wrapper">
+      <table>
+        <thead>
+          <tr>
+            <th>Nr.</th>
+            <th>Artname</th>
+          </tr>
+        </thead>
+        <tbody id="tabelle-body"></tbody>
+      </table>
+    </div>
+  </div>
+
+</div>
+
+<div id="footer">
+  <strong>Rote-Liste-Status nach:</strong>
+  Metzing, D.; Garve, E.; Matzke-Hajek, G. et al. (2018): Rote Liste und Gesamtartenliste der
+  Farn- und Blütenpflanzen (Trachaeophyta) Deutschlands. –
+  In: Metzing, D.; Hofbauer, N.; Ludwig, G. &amp; Matzke-Hajek, G. (Red.):
+  Rote Liste gefährdeter Tiere, Pflanzen und Pilze Deutschlands. Band 7: Pflanzen. –
+  Münster (Landwirtschaftsverlag). – Naturschutz und Biologische Vielfalt 70 (7): 13–358. 
+</div>
+
+<script>
+const punkte = [{"sammelnr":"1","artname":"Sambucus nigra","lon":8.7435,"lat":50.7975},{"sammelnr":"2","artname":"Aegopodium podagraria","lon":8.744,"lat":50.7974},{"sammelnr":"3","artname":"Chaerophyllum temulum","lon":8.7853,"lat":50.8332},{"sammelnr":"4","artname":"Daucus carota subsp. carota","lon":8.7802,"lat":50.8127},{"sammelnr":"5","artname":"Heracleum sphondylium","lon":8.775,"lat":50.8145},{"sammelnr":"6","artname":"Hedera helix","lon":8.7745,"lat":50.8142},{"sammelnr":"7","artname":"Convallaria majalis","lon":8.7866,"lat":50.8091},{"sammelnr":"8","artname":"Asplenium ruta-muraria","lon":8.7696,"lat":50.813},{"sammelnr":"9","artname":"Asplenium trichomanes","lon":8.7695,"lat":50.8127},{"sammelnr":"10","artname":"Achillea millefolium","lon":8.7095,"lat":50.8298},{"sammelnr":"11","artname":"Arctium lappa","lon":8.7772,"lat":50.8138},{"sammelnr":"12","artname":"Bellis perennis","lon":8.7434,"lat":50.7975},{"sammelnr":"13","artname":"Carduus crispus","lon":8.7772,"lat":50.8137},{"sammelnr":"14","artname":"Centaurea cyanus","lon":8.7354,"lat":50.8201},{"sammelnr":"15","artname":"Centaurea jacea","lon":8.7096,"lat":50.8298},{"sammelnr":"16","artname":"Cichorium intybus","lon":8.7745,"lat":50.8145},{"sammelnr":"17","artname":"Erigeron annuus","lon":8.7802,"lat":50.8127},{"sammelnr":"19","artname":"Eupatorium cannabinum","lon":8.799,"lat":50.8119},{"sammelnr":"20","artname":"Galinsoga quadriradiata","lon":8.7757,"lat":50.8129},{"sammelnr":"21","artname":"Leucanthemum ircutianum","lon":8.7409,"lat":50.7983},{"sammelnr":"22","artname":"Matricaria chamomilla","lon":8.7354,"lat":50.82},{"sammelnr":"23","artname":"Mycelis muralis","lon":8.769,"lat":50.8148},{"sammelnr":"24","artname":"Scorzoneroides autumnalis","lon":8.7801,"lat":50.8127},{"sammelnr":"25","artname":"Impatiens glandulifera","lon":8.7761,"lat":50.8149},{"sammelnr":"26","artname":"Impatiens parviflora","lon":8.7854,"lat":50.8178},{"sammelnr":"27","artname":"Alnus glutinosa","lon":8.7779,"lat":50.8134},{"sammelnr":"28","artname":"Betula pendula","lon":8.7836,"lat":50.8153},{"sammelnr":"29","artname":"Carpinus betulus","lon":8.7856,"lat":50.812},{"sammelnr":"30","artname":"Corylus avellana","lon":8.7661,"lat":50.811},{"sammelnr":"31","artname":"Myosotis sylvatica","lon":8.7841,"lat":50.8173},{"sammelnr":"32","artname":"Symphytum officinale","lon":8.7762,"lat":50.815},{"sammelnr":"33","artname":"Alliaria petiolata","lon":8.7846,"lat":50.8106},{"sammelnr":"34","artname":"Berteroa incana","lon":8.744,"lat":50.8187},{"sammelnr":"35","artname":"Capsella bursa-pastoris","lon":8.7387,"lat":50.7939},{"sammelnr":"36","artname":"Cardamine pratensis","lon":8.7751,"lat":50.8145},{"sammelnr":"37","artname":"Sisymbrium officinale","lon":8.7434,"lat":50.7975},{"sammelnr":"38","artname":"Campanula rapunculoides","lon":8.7764,"lat":50.8144},{"sammelnr":"39","artname":"Campanula rapunculus","lon":8.7455,"lat":50.819},{"sammelnr":"40","artname":"Campanula rotundifolia","lon":8.7408,"lat":50.7984},{"sammelnr":"41","artname":"Knautia arvensis","lon":8.7663,"lat":50.8291},{"sammelnr":"42","artname":"Symphoricarpos albus","lon":8.7931,"lat":50.8072},{"sammelnr":"43","artname":"Cerastium holosteoides","lon":8.7434,"lat":50.7974},{"sammelnr":"44","artname":"Moehringia trinervia","lon":8.7841,"lat":50.8173},{"sammelnr":"45","artname":"Saponaria officinalis","lon":8.7726,"lat":50.8054},{"sammelnr":"46","artname":"Silene dioica","lon":8.7754,"lat":50.8145},{"sammelnr":"47","artname":"Silene dioica","lon":8.7773,"lat":50.8134},{"sammelnr":"48","artname":"Silene vulgaris","lon":8.7729,"lat":50.8174},{"sammelnr":"49","artname":"Spergularia marina","lon":8.7673,"lat":50.8116},{"sammelnr":"50","artname":"Stellaria alsine","lon":8.7907,"lat":50.8206},{"sammelnr":"51","artname":"Stellaria graminea","lon":8.7435,"lat":50.797},{"sammelnr":"52","artname":"Stellaria holostea","lon":8.6884,"lat":50.8406},{"sammelnr":"53","artname":"Stellaria nemorum","lon":8.7767,"lat":50.8146},{"sammelnr":"54","artname":"Calystegia sepium subsp. sepium","lon":8.7775,"lat":50.813},{"sammelnr":"55","artname":"Convolvulus arvensis","lon":8.7801,"lat":50.8127},{"sammelnr":"56","artname":"Cornus mas","lon":8.7774,"lat":50.8133},{"sammelnr":"57","artname":"Cornus sanguinea","lon":8.7775,"lat":50.8128},{"sammelnr":"58","artname":"Sedum acre","lon":8.711,"lat":50.8284},{"sammelnr":"59","artname":"Carex remota","lon":8.7829,"lat":50.833},{"sammelnr":"60","artname":"Dryopteris filix-mas","lon":8.744,"lat":50.7965},{"sammelnr":"61","artname":"Equisetum arvense","lon":8.7437,"lat":50.7968},{"sammelnr":"62","artname":"Equisetum sylvaticum","lon":8.7925,"lat":50.8202},{"sammelnr":"63","artname":"Euphorbia cyparissias","lon":8.7096,"lat":50.8299},{"sammelnr":"64","artname":"Anthyllis vulneraria","lon":8.7096,"lat":50.8299},{"sammelnr":"65","artname":"Cytisus scoparius","lon":8.7836,"lat":50.8151},{"sammelnr":"66","artname":"Ervilia hirsuta","lon":8.7408,"lat":50.7983},{"sammelnr":"67","artname":"Lotus corniculatus","lon":8.7423,"lat":50.7972},{"sammelnr":"68","artname":"Lupinus polyphyllus","lon":8.7805,"lat":50.8301},{"sammelnr":"69","artname":"Melilotus albus","lon":8.7802,"lat":50.8127},{"sammelnr":"70","artname":"Robinia pseudoacacia","lon":8.7821,"lat":50.8323},{"sammelnr":"71","artname":"Trifolium arvense","lon":8.7096,"lat":50.8298},{"sammelnr":"72","artname":"Trifolium dubium","lon":8.7663,"lat":50.8291},{"sammelnr":"73","artname":"Trifolium pratense","lon":8.7423,"lat":50.7972},{"sammelnr":"74","artname":"Trifolium repens","lon":8.7435,"lat":50.7972},{"sammelnr":"75","artname":"Vicia sepium","lon":8.784,"lat":50.8138},{"sammelnr":"76","artname":"Vicia tetrasperma","lon":8.7095,"lat":50.8298},{"sammelnr":"77","artname":"Castanea sativa","lon":8.7851,"lat":50.8157},{"sammelnr":"78","artname":"Fagus sylvatica","lon":8.7856,"lat":50.8118},{"sammelnr":"79","artname":"Quercus petraea","lon":8.7858,"lat":50.8124},{"sammelnr":"80","artname":"Quercus robur","lon":8.7852,"lat":50.8105},{"sammelnr":"81","artname":"Quercus rubra","lon":8.7836,"lat":50.8162},{"sammelnr":"82","artname":"Geranium columbinum","lon":8.7435,"lat":50.7974},{"sammelnr":"84","artname":"Geranium dissectum","lon":8.7435,"lat":50.7974},{"sammelnr":"85","artname":"Geranium molle","lon":8.7661,"lat":50.8109},{"sammelnr":"86","artname":"Geranium pratense","lon":8.7656,"lat":50.8257},{"sammelnr":"87","artname":"Geranium robertianum","lon":8.7854,"lat":50.8172},{"sammelnr":"88","artname":"Hypericum perforatum","lon":8.7852,"lat":50.8333},{"sammelnr":"89","artname":"Juncus effusus","lon":8.7835,"lat":50.8331},{"sammelnr":"90","artname":"Luzula luzuloides","lon":8.7849,"lat":50.8329},{"sammelnr":"91","artname":"Ajuga reptans","lon":8.7843,"lat":50.8173},{"sammelnr":"92","artname":"Galeobdolon luteum","lon":8.6887,"lat":50.8406},{"sammelnr":"93","artname":"Glechoma hederacea","lon":8.7437,"lat":50.7967},{"sammelnr":"94","artname":"Lamium album","lon":8.7378,"lat":50.795},{"sammelnr":"95","artname":"Lamium argentatum","lon":8.7854,"lat":50.8163},{"sammelnr":"96","artname":"Lamium maculatum","lon":8.7748,"lat":50.8145},{"sammelnr":"97","artname":"Lamium purpureum","lon":8.7427,"lat":50.7975},{"sammelnr":"98","artname":"Origanum vulgare","lon":8.7829,"lat":50.8131},{"sammelnr":"99","artname":"Prunella vulgaris","lon":8.7851,"lat":50.8333},{"sammelnr":"100","artname":"Salvia pratensis","lon":8.7729,"lat":50.8174},{"sammelnr":"101","artname":"Lythrum salicaria","lon":8.7761,"lat":50.8149},{"sammelnr":"102","artname":"Tilia cordata","lon":8.7436,"lat":50.797},{"sammelnr":"103","artname":"Fraxinus excelsior","lon":8.7833,"lat":50.8325},{"sammelnr":"104","artname":"Ligustrum vulgare","lon":8.7659,"lat":50.8265},{"sammelnr":"105","artname":"Epilobium angustifolium","lon":8.7687,"lat":50.815},{"sammelnr":"106","artname":"Epilobium montanum","lon":8.747,"lat":50.8205},{"sammelnr":"107","artname":"Rhinanthus minor","lon":8.7409,"lat":50.7984},{"sammelnr":"108","artname":"Oxalis corniculata","lon":8.7732,"lat":50.8141},{"sammelnr":"109","artname":"Chelidonium majus","lon":8.7853,"lat":50.8105},{"sammelnr":"110","artname":"Pseudofumaria lutea","lon":8.7697,"lat":50.8125},{"sammelnr":"111","artname":"Pinus sylvestris","lon":8.7808,"lat":50.83},{"sammelnr":"112","artname":"Cymbalaria muralis","lon":8.7749,"lat":50.8145},{"sammelnr":"113","artname":"Plantago lanceolata","lon":8.7429,"lat":50.7977},{"sammelnr":"114","artname":"Plantago major","lon":8.7757,"lat":50.8128},{"sammelnr":"115","artname":"Veronica chamaedrys","lon":8.7773,"lat":50.8133},{"sammelnr":"116","artname":"Alopecurus pratensis","lon":8.7428,"lat":50.7976},{"sammelnr":"117","artname":"Arrhenatherum elatius","lon":8.7429,"lat":50.7976},{"sammelnr":"118","artname":"Briza media","lon":8.7096,"lat":50.8298},{"sammelnr":"119","artname":"Cynosurus cristatus","lon":8.7437,"lat":50.7974},{"sammelnr":"120","artname":"Dactylis glomerata","lon":8.7428,"lat":50.7976},{"sammelnr":"121","artname":"Holcus lanatus","lon":8.7428,"lat":50.7976},{"sammelnr":"122","artname":"Hordeum murinum","lon":8.7472,"lat":50.7984},{"sammelnr":"123","artname":"Lolium perenne","lon":8.7437,"lat":50.7974},{"sammelnr":"124","artname":"Poa pratensis","lon":8.7435,"lat":50.7974},{"sammelnr":"125","artname":"Poa trivialis","lon":8.7438,"lat":50.7974},{"sammelnr":"126","artname":"Fallopia baldschuanica","lon":8.7676,"lat":50.8128},{"sammelnr":"127","artname":"Lysimachia nummularia","lon":8.7678,"lat":50.8119},{"sammelnr":"128","artname":"Anemone nemorosa","lon":8.6865,"lat":50.8403},{"sammelnr":"129","artname":"Clematis vitalba","lon":8.7746,"lat":50.8145},{"sammelnr":"130","artname":"Ranunculus acris","lon":8.7437,"lat":50.7968},{"sammelnr":"131","artname":"Ranunculus bulbosus","lon":8.7838,"lat":50.8173},{"sammelnr":"132","artname":"Ranunculus repens","lon":8.7868,"lat":50.8196},{"sammelnr":"133","artname":"Frangula alnus","lon":8.7833,"lat":50.8324},{"sammelnr":"134","artname":"Agrimonia eupatoria","lon":8.7438,"lat":50.7974},{"sammelnr":"135","artname":"Fragaria vesca","lon":8.7439,"lat":50.8184},{"sammelnr":"136","artname":"Geum urbanum","lon":8.7754,"lat":50.8146},{"sammelnr":"137","artname":"Rosa multiflora","lon":8.7659,"lat":50.8264},{"sammelnr":"138","artname":"Sanguisorba minor","lon":8.7423,"lat":50.7972},{"sammelnr":"139","artname":"Sorbus aucuparia","lon":8.7856,"lat":50.8114},{"sammelnr":"140","artname":"Galium album","lon":8.7662,"lat":50.8293},{"sammelnr":"141","artname":"Galium odoratum","lon":8.689,"lat":50.8406},{"sammelnr":"142","artname":"Acer campestre","lon":8.7836,"lat":50.8103},{"sammelnr":"143","artname":"Acer platanoides","lon":8.7753,"lat":50.8146},{"sammelnr":"144","artname":"Acer pseudoplatanus","lon":8.7753,"lat":50.8146},{"sammelnr":"145","artname":"Solanum decipiens","lon":8.7695,"lat":50.8136},{"sammelnr":"146","artname":"Solanum dulcamara","lon":8.7695,"lat":50.8137},{"sammelnr":"147","artname":"Ulmus glabra","lon":8.7538,"lat":50.8104},{"sammelnr":"148","artname":"Viola arvensis","lon":8.7352,"lat":50.8201},{"sammelnr":"149","artname":"Viola reichenbachiana","lon":8.6891,"lat":50.8406}];
+
+const tbody    = document.getElementById("tabelle-body");
+const suchfeld = document.getElementById("suchfeld");
+const anzahl   = document.getElementById("treffer-anzahl");
+let aktiveZeile = null;
+
+// Hamburger-Logik
+function toggleListe() {
+  const liste   = document.getElementById("liste-container");
+  const overlay = document.getElementById("overlay");
+  liste.classList.toggle("offen");
+  overlay.classList.toggle("aktiv");
+}
+
+// Klick in Liste → Karte zoomen + Liste auf Mobil schließen
+function zoomZuPunkt(p) {
+  document.getElementById("karte-iframe").contentWindow.postMessage({
+    typ: "zoomZuPunkt",
+    lat: p.lat,
+    lon: p.lon,
+    zoom: 17    
+  }, "*");
+  // auf Mobil Liste automatisch schließen
+  if (window.innerWidth <= 700) {
+    const liste   = document.getElementById("liste-container");
+    const overlay = document.getElementById("overlay");
+    liste.classList.remove("offen");
+    overlay.classList.remove("aktiv");
+  }
+}
+
+function zeigeTabelle(gefiltert) {
+  tbody.innerHTML = "";
+  anzahl.textContent = gefiltert.length + " Einträge";
+  gefiltert.forEach(function(p) {
+    const tr = document.createElement("tr");
+    tr.innerHTML =
+      "<td>" + p.sammelnr + "</td>" +
+      "<td><em>" + (p.artname || "–") + "</em></td>";
+    tr.addEventListener("click", function() {
+      if (aktiveZeile) aktiveZeile.classList.remove("aktiv");
+      tr.classList.add("aktiv");
+      aktiveZeile = tr;
+      zoomZuPunkt(p);
+    });
+    tbody.appendChild(tr);
+  });
+}
+
+suchfeld.addEventListener("input", function() {
+  const q = this.value.toLowerCase();
+  const gefiltert = punkte.filter(function(p) {
+    return p.sammelnr.toLowerCase().includes(q) ||
+           (p.artname && p.artname.toLowerCase().includes(q));
+  });
+  zeigeTabelle(gefiltert);
+});
+
+zeigeTabelle(punkte);
+</script>
+
+</body>
+</html>
